@@ -1,7 +1,7 @@
 import { useState, useEffect } from "react";
 import { getSessionDetail, getSessionAlerts, getRecordById } from "../../lib/tauri";
 import type { SessionDetail as SessionDetailType, SessionEvent, AlertStub, RecordDetail } from "../../types/cloudtrail";
-import { EventDetail } from "../results/EventDetail";
+import { EventDetail, EventDetailPlaceholder } from "../results/EventDetail";
 import { useLatestRequest } from "../../lib/useLatest";
 import { formatTs } from "../../lib/time";
 import { SEVERITY_COLOR as SEV_COLOR } from "../../lib/severity";
@@ -274,9 +274,7 @@ export function SessionDetail({ sessionId, onClose }: Props) {
       {/* ── Right: event detail panel ──────────────────────────────────────── */}
       {selectedEventId !== null && (
         recordLoading ? (
-          <div style={{ width: 420, flexShrink: 0, borderLeft: "1px solid var(--border)", background: "var(--bg-secondary)", display: "flex", alignItems: "center", justifyContent: "center", color: "var(--text-secondary)", fontSize: 12 }}>
-            Loading…
-          </div>
+          <EventDetailPlaceholder>Loading…</EventDetailPlaceholder>
         ) : selectedRecord ? (
           <EventDetail record={selectedRecord} onClose={() => { setSelectedEventId(null); setSelectedRecord(null); }} />
         ) : null

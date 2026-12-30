@@ -40,7 +40,8 @@ pub async fn get_top_fields(
     top_n: Option<usize>,
     state: State<'_, Arc<AppState>>,
 ) -> Result<Vec<FieldValueCount>, String> {
-    let top_n = top_n.unwrap_or(20).min(100);
+    // 500 matches the per-IPC-call ceiling; the filter panel asks for all of it.
+    let top_n = top_n.unwrap_or(20).min(500);
 
     state.with_store(|store| {
         let parsed = parse_query_opt(query.as_deref()).map_err(|e| format!("Query error: {e}"))?;

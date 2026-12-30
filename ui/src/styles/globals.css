@@ -35,7 +35,22 @@
   --sev-medium-bg: rgba(248, 190, 52, 0.15);
   --sev-low-bg: rgba(60, 149, 209, 0.15);
   --sev-info-bg: rgba(101, 166, 55, 0.15);
+
+  /* Raw JSON syntax colors */
+  --json-key: #7cc4f5;
+  --json-string: #e3a76f;
+  --json-number: #b5d88a;
+  --json-bool: #c792ea;
+  --json-null: #8a8f98;
+  --json-punct: #8a8f98;
 }
+
+.json-view .json-key { color: var(--json-key); }
+.json-view .json-string { color: var(--json-string); }
+.json-view .json-number { color: var(--json-number); }
+.json-view .json-bool { color: var(--json-bool); }
+.json-view .json-null { color: var(--json-null); font-style: italic; }
+.json-view .json-punct { color: var(--json-punct); }
 
 * {
   box-sizing: border-box;
