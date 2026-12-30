@@ -11,8 +11,12 @@ permissions:
 
 jobs:
   test:
-    name: Core tests
-    runs-on: ubuntu-latest
+    name: Core tests (${{ matrix.os }})
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, ubuntu-24.04-arm]
+    runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v4
 
