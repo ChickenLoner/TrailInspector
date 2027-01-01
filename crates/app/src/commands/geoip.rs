@@ -143,7 +143,13 @@ fn rate_limit_message(rl: Option<&str>, ttl: Option<&str>) -> Option<String> {
 /// **Privacy:** the free tier is HTTP-only, so the IPs are sent in cleartext to a third party.
 /// Do not use this for sensitive investigations; load the offline MMDB databases instead.
 #[tauri::command]
-pub async fn geo_lookup_online(ips: Vec<String>) -> Result<OnlineGeoResponse, String> {
+pub async fn geo_lookup_online(ips: Vec<String>, confirmed: bool) -> Result<OnlineGeoResponse, String> {
+    if !confirmed {
+        return Err("Online geo lookup requires explicit consent to send IPs over HTTP".to_string());
+    }
+    // CloudTrail sourceIPAddress may contain service names or other non-IP strings.
+    // Do not forward those values to the external service.
+    let ips: Vec<String> = ips.into_iter().filter(|ip| ip.parse::<std::net::IpAddr>().is_ok()).collect();
     if ips.is_empty() {
         return Ok(OnlineGeoResponse { results: vec![], error: None });
     }
@@ -198,7 +204,22 @@ pub async fn geo_lookup_online(ips: Vec<String>) -> Result<OnlineGeoResponse, St
 
 #[cfg(test)]
 mod tests {
-    use super::rate_limit_message;
+    use super::{geo_lookup_online, rate_limit_message};
+
+    #[tokio::test]
+    async fn online_lookup_requires_explicit_consent() {
+        let error = geo_lookup_online(vec!["203.0.113.42".to_string()], false)
+            .await.unwrap_err();
+        assert!(error.contains("explicit consent"));
+    }
+
+    #[tokio::test]
+    async fn online_lookup_does_not_forward_non_ip_values() {
+        let response = geo_lookup_online(vec!["AWS Internal".to_string(), "s3.amazonaws.com".to_string()], true)
+            .await.unwrap();
+        assert!(response.results.is_empty());
+        assert!(response.error.is_none());
+    }
 
     #[test]
     fn rate_limit_stops_only_when_none_remaining() {

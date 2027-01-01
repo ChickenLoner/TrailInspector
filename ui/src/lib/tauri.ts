@@ -247,8 +247,9 @@ export async function listIps(
   });
 }
 
-export async function geoLookupOnline(ips: string[]): Promise<OnlineGeoResponse> {
-  return invoke<OnlineGeoResponse>("geo_lookup_online", { ips });
+/** Call only after the user explicitly opts in to HTTP lookup for these IPs. */
+export async function geoLookupOnline(ips: string[], confirmed: boolean): Promise<OnlineGeoResponse> {
+  return invoke<OnlineGeoResponse>("geo_lookup_online", { ips, confirmed });
 }
 
 export async function checkAbuseIpdb(apiKey: string, ip: string): Promise<AbuseCheckResult> {

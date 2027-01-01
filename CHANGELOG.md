@@ -41,6 +41,7 @@ Remediation of the October 2026 code review (`docs/plans/2026-10-code-review.md`
 
 ### Security
 
+- IP enrichment is offline by default: online HTTP lookup is explicit and limited to the current page; the backend rejects unconfirmed requests and does not send non-IP source values.
 - The Tauri CSP is no longer disabled; unused `fs:read-all` permission removed [P5.9]
 - Object keys containing `\`, `:`, NUL or dot-only segments are refused during S3 fetch [P5.4]
 - Online GeoIP lookup sends IPs in cleartext (ip-api.com free tier is HTTP-only); now documented in the README [P3.6]

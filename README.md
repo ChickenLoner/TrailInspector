@@ -51,7 +51,7 @@ Activity automatically clustered into sessions by `(identity, source IP)` with a
 ![Sessions](assets/session_ui.png)
 
 ### IP Enrichment
-All source IPs enriched with country, city, ASN, and organisation via DB-IP Lite (offline MMDB) or automatic online lookup. Optional AbuseIPDB reputation check.
+All source IPs enriched with country, city, ASN, and organisation via DB-IP Lite (offline MMDB) or an explicitly requested, per-page online lookup. Optional AbuseIPDB reputation check.
 
 ![IP Enrichment](assets/ipenrich_ui.png)
 
@@ -176,7 +176,7 @@ To enable IP enrichment and geo anomaly rules, download the free **DB-IP Lite** 
 
 Without the databases the tool still works fully — IP enrichment and geo anomaly rules (`GEO-01`, `GEO-02`) are simply disabled.
 
-> **Privacy:** the IP tab can also fetch geo data online from [ip-api.com](https://ip-api.com). Its free tier is HTTP-only, so the IPs being looked up are sent **in cleartext to a third party**. Do not use the online lookup for sensitive investigations; the offline databases above keep everything on your machine.
+> **Privacy:** the IP tab is offline by default. Only clicking **Look up this page online (HTTP)** sends uncached IP addresses on the current page to [ip-api.com](https://ip-api.com). Opening the tab, changing pages, sorting, filtering, or loading local MMDB files never initiates this lookup. Its free tier is HTTP-only, so the IPs being looked up are sent **in cleartext to a third party**. Do not use the online lookup for sensitive investigations; the offline databases above keep everything on your machine.
 
 ---
 
