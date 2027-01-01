@@ -111,8 +111,8 @@ function GeoIpLoader({ onLoaded, onCancel }: LoaderProps) {
         >×</button>
       </div>
       <div style={{ fontSize: 10, color: "var(--text-secondary)", marginBottom: 12, lineHeight: 1.5, padding: "6px 8px", background: "var(--bg-tertiary)", borderRadius: 4, border: "1px solid var(--border)" }}>
-        Basic geo data is already loaded automatically via ip-api.com.
-        Load DB-IP Lite MMDB files for offline use or higher accuracy.
+        Load DB-IP Lite MMDB files for local geo and ASN enrichment.
+        No source addresses are sent to an external service unless you explicitly request an online lookup.
         Free at <span style={{ fontFamily: "monospace", color: "#58a6ff" }}>db-ip.com/db/lite.php</span>
       </div>
 
@@ -383,7 +383,7 @@ export function IpView({ startMs, endMs }: IpViewProps) {
   const [error, setError] = useState<string | null>(null);
   const [selectedIp, setSelectedIp] = useState<string | null>(null);
 
-  // Online geo cache — auto-populated for each page
+  // Online geo cache — populated only by an explicit user action
   const [onlineGeoCache, setOnlineGeoCache] = useState<Record<string, OnlineGeoResult>>({});
   const [geoFetching, setGeoFetching] = useState(false);
   const [geoError, setGeoError] = useState<string | null>(null);
@@ -403,7 +403,7 @@ export function IpView({ startMs, endMs }: IpViewProps) {
     setGeoFetching(true);
     setGeoError(null);
     try {
-      const { results, error } = await geoLookupOnline(missing);
+      const { results, error } = await geoLookupOnline(missing, true);
       const newEntries: Record<string, OnlineGeoResult> = {};
       for (const r of results) {
         newEntries[r.query] = r;
@@ -429,14 +429,12 @@ export function IpView({ startMs, endMs }: IpViewProps) {
       if (!isCurrent()) return; // a newer page/sort/filter request superseded this one
       setPage(result);
       setCurrentPage(pg);
-      // Auto-fetch online geo for the new page
-      fetchOnlineGeo(result.rows.map((r) => r.ip));
     } catch (e) {
       if (isCurrent()) setError(String(e));
     } finally {
       if (isCurrent()) setLoading(false);
     }
-  }, [startMs, endMs, fetchOnlineGeo, beginLoad]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [startMs, endMs, beginLoad]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const handleMmdbLoaded = useCallback(() => {
     setMmdbLoaded(true);
@@ -505,6 +503,7 @@ export function IpView({ startMs, endMs }: IpViewProps) {
   const totalPages = page ? Math.ceil(page.total / PAGE_SIZE) : 0;
   const selectedRow = page?.rows.find((r) => r.ip === selectedIp) ?? null;
   const uncheckedCount = page?.rows.filter((r) => !abuseCache[r.ip]).length ?? 0;
+  const onlineMissing = page?.rows.filter((r) => !onlineGeoCache[r.ip]).map((r) => r.ip) ?? [];
 
   return (
     <div style={{ display: "flex", height: "100%", overflow: "hidden", flexDirection: "column" }}>
@@ -526,7 +525,7 @@ export function IpView({ startMs, endMs }: IpViewProps) {
           </span>
         ) : geoError ? (
           <span title={geoError} style={{ fontSize: 10, color: "#f85149", background: "rgba(248,81,73,0.08)", border: "1px solid rgba(248,81,73,0.3)", borderRadius: 3, padding: "1px 8px", cursor: "help" }}>
-            Geo offline
+            Online lookup error
           </span>
         ) : null}
 
@@ -588,6 +587,20 @@ export function IpView({ startMs, endMs }: IpViewProps) {
           title="Load local MMDB files for offline/higher-accuracy geo data"
         >
           {mmdbLoaded ? "MMDB Loaded" : "Load MMDB…"}
+        </button>
+      </div>
+
+      {/* Explicit per-page consent; page navigation never triggers this action. */}
+      <div style={{ display: "flex", alignItems: "center", flexWrap: "wrap", gap: 10, padding: "6px 14px", background: "var(--bg-secondary)", borderBottom: "1px solid var(--border)", flexShrink: 0 }}>
+        <span style={{ fontSize: 11, color: "var(--text-secondary)", flex: 1 }}>
+          Offline by default. Online lookup sends uncached IP addresses on this page to ip-api.com over unencrypted HTTP. Use local MMDB files for sensitive cases.
+        </span>
+        <button
+          onClick={() => void fetchOnlineGeo(onlineMissing)}
+          disabled={loading || geoFetching || onlineMissing.length === 0}
+          style={{ background: "var(--bg-tertiary)", border: "1px solid var(--border)", borderRadius: 3, color: "var(--text-primary)", fontSize: 11, padding: "3px 10px", cursor: loading || geoFetching || onlineMissing.length === 0 ? "default" : "pointer", opacity: loading || geoFetching || onlineMissing.length === 0 ? 0.6 : 1 }}
+        >
+          {geoFetching ? "Looking up…" : "Look up this page online (HTTP)"}
         </button>
       </div>
 
