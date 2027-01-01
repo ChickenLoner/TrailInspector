@@ -1,7 +1,19 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, type ReactNode } from "react";
 import type { RecordRow, RecordDetail, IpInfo } from "../../types/cloudtrail";
 import { lookupIp, getRecordById } from "../../lib/tauri";
 import { useLatestRequest } from "../../lib/useLatest";
+import { useResizableWidth } from "../../lib/useResizableWidth";
+import { ResizeHandle } from "../layout/ResizeHandle";
+import { JsonView } from "./JsonView";
+
+const WIDTH_KEY = "trailinspector_event_detail_width";
+const DEFAULT_WIDTH = 420;
+const MIN_WIDTH = 280;
+const MAX_WIDTH = 1400;
+
+function useEventDetailWidth() {
+  return useResizableWidth(WIDTH_KEY, DEFAULT_WIDTH, MIN_WIDTH, MAX_WIDTH);
+}
 
 function countryFlag(code?: string | null): string {
   if (!code || code.length !== 2) return "";
@@ -21,6 +33,7 @@ export function EventDetail({ record, onClose }: Props) {
   // Clicking row A then row B quickly must not show A's payload under B's header.
   const beginGeo = useLatestRequest();
   const beginDetail = useLatestRequest();
+  const { width, setWidth, reset, paneProps } = useEventDetailWidth();
 
   useEffect(() => {
     setGeoInfo(null);
@@ -57,14 +70,17 @@ export function EventDetail({ record, onClose }: Props) {
 
   return (
     <div
+      {...paneProps}
       className="flex flex-col"
       style={{
-        width: 420,
-        minWidth: 420,
+        position: 'relative',
+        width,
+        minWidth: width,
         background: 'var(--bg-secondary)',
         borderLeft: '1px solid var(--border)',
       }}
     >
+      <ResizeHandle edge="left" width={width} onResize={setWidth} onReset={reset} />
       {/* Header */}
       <div
         className="flex items-center justify-between px-3 flex-shrink-0"
@@ -97,18 +113,45 @@ export function EventDetail({ record, onClose }: Props) {
       <div className="flex-1 overflow-auto p-3">
         <p className="text-xs mb-2" style={{ color: 'var(--text-secondary)' }}>Raw Event</p>
         <pre
-          className="text-xs rounded p-2 overflow-auto"
+          className="json-view text-xs rounded p-2 overflow-auto"
           style={{
             background: 'var(--bg-primary)',
             border: '1px solid var(--border)',
             color: 'var(--text-primary)',
             whiteSpace: 'pre-wrap',
-            wordBreak: 'break-all',
+            overflowWrap: 'anywhere',
           }}
         >
-          {detail ? JSON.stringify(detail.raw, null, 2) : "Loading…"}
+          {detail ? <JsonView value={detail.raw} /> : "Loading…"}
         </pre>
       </div>
+    </div>
+  );
+}
+
+/**
+ * Stand-in shown while a record loads, sized and limited exactly like the
+ * event detail pane so the layout doesn't jump when the record arrives.
+ */
+export function EventDetailPlaceholder({ children }: { children?: ReactNode }) {
+  const { width, paneProps } = useEventDetailWidth();
+  return (
+    <div
+      {...paneProps}
+      style={{
+        width,
+        minWidth: width,
+        flexShrink: 0,
+        borderLeft: "1px solid var(--border)",
+        background: "var(--bg-secondary)",
+        display: "flex",
+        alignItems: "center",
+        justifyContent: "center",
+        color: "var(--text-secondary)",
+        fontSize: 12,
+      }}
+    >
+      {children}
     </div>
   );
 }
